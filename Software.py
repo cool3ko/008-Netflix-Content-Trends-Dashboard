@@ -1,10 +1,13 @@
+import sys
+
 import pandas as pd
-import datetime
 import matplotlib.pyplot as plt
 
 # Read data and create an explicit copy
 data = pd.read_csv('Netflix_Dataset.csv')
-df = data.dropna().copy()  # Create explicit copy
+# Only drop rows missing the columns this analysis uses. A plain dropna() threw
+# away ~38% of titles, mostly TV shows with no listed director.
+df = data.dropna(subset=['Release_Date', 'Type', 'Duration']).copy()
 
 show_id = df['Show_Id']
 category = df['Category']
@@ -30,14 +33,6 @@ def getyear():
     clean_dates = df['Release_Date'].str.strip()
     dates = pd.to_datetime(clean_dates, format='%B %d, %Y')
     return dates.dt.year
-def get_genres():
-    genres_list = []
-    for genre in genres:
-        for g in genre:
-            g = g.strip()
-            if g not in genres_list:
-                genres_list.append(g)
-    return genres_list
 
 
 # Use loc for assignments
@@ -113,10 +108,16 @@ plot_df = (
 )
 
 # Plot
-ax = plot_df.plot(kind="bar", stacked=True, figsize=(14, 8), width=0.85)
-ax.set_title("Netflix Genre Counts per Year (Top Genres)")
-ax.set_xlabel("Year")
-ax.set_ylabel("Number of Titles")
+ax = plot_df.plot(kind="bar", stacked=True, figsize=(14, 8), width=0.85, colormap="tab20")
+# Release_Date in this dataset is the date a title was added to Netflix
+ax.set_title("Titles Added to Netflix per Year, by Genre (Top 12 Genres)")
+ax.set_xlabel("Year added to Netflix")
+ax.set_ylabel("Genre tags (a title can have several)")
 ax.legend(title="Genre", bbox_to_anchor=(1.02, 1), loc="upper left")
 plt.tight_layout()
-plt.show()
+
+# python Software.py --save chart.png  saves the chart instead of opening a window
+if "--save" in sys.argv:
+    plt.savefig(sys.argv[sys.argv.index("--save") + 1], dpi=120, bbox_inches="tight")
+else:
+    plt.show()
